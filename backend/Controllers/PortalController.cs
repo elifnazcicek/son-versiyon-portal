@@ -356,6 +356,37 @@ namespace SharePointBackend.Controllers
             }
         }
 
+        [HttpPost("announcement")]
+        public async Task<IActionResult> AddAnnouncement([FromBody] AnnouncementDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Title) || string.IsNullOrWhiteSpace(dto.Content))
+            {
+                return BadRequest("Başlık ve içerik gereklidir.");
+            }
+
+            var announcement = new Announcement
+            {
+                Title = dto.Title,
+                Content = dto.Content,
+                Priority = dto.Priority ?? "info",
+                CreatedAt = DateTime.UtcNow,
+                DepartmentId = dto.DepartmentId
+            };
+
+            _context.Announcements.Add(announcement);
+            await _context.SaveChangesAsync();
+
+            return Ok(announcement);
+        }
+
+        public class AnnouncementDto
+        {
+            public string Title { get; set; } = string.Empty;
+            public string Content { get; set; } = string.Empty;
+            public string? Priority { get; set; }
+            public int? DepartmentId { get; set; }
+        }
+
         public class ChatRequestDto
         {
             public string Message { get; set; } = "";

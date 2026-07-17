@@ -107,6 +107,23 @@
           </div>
 
           <div class="form-group">
+            <label for="reg-fullname">Ad Soyad</label>
+            <div class="input-with-icon">
+              <span class="field-icon" style="opacity:0.6;"><app-icon name="user" [size]="14"></app-icon></span>
+              <input 
+                type="text" 
+                id="reg-fullname" 
+                [ngModel]="authFullName()" 
+                (ngModelChange)="authFullName.set($event)"
+                name="authFullName" 
+                required 
+                placeholder="Adınızı ve soyadınızı girin"
+                [disabled]="authLoading()"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
             <label for="reg-email">E-posta Adresi</label>
             <div class="input-with-icon">
               <span class="field-icon" style="opacity:0.6;"><app-icon name="mail" [size]="14"></app-icon></span>
@@ -118,6 +135,23 @@
                 name="authEmail" 
                 placeholder="ornek@sirket.com"
                 [disabled]="authLoading()"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reg-birthday">Doğum Günü</label>
+            <div class="input-with-icon">
+              <span class="field-icon" style="opacity:0.6;"><app-icon name="calendar" [size]="14"></app-icon></span>
+              <input 
+                type="date" 
+                id="reg-birthday" 
+                [ngModel]="authBirthday()" 
+                (ngModelChange)="authBirthday.set($event)"
+                name="authBirthday" 
+                required
+                [disabled]="authLoading()"
+                style="padding: 10px 12px 10px 36px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; width: 100%; box-sizing: border-box; background: transparent; color: var(--text-main); font-family: inherit;"
               />
             </div>
           </div>
@@ -719,7 +753,7 @@
         </button>
 
         <!-- PROFILE CARD -->
-        <div class="profile-card-authenticated" (click)="openProfileModal()" style="cursor:pointer;" title="Profil Ayarları">
+        <div class="profile-card-authenticated" (click)="isProfileDropdownOpen.set(!isProfileDropdownOpen()); $event.stopPropagation();" style="cursor:pointer; position: relative;" title="Profil">
           <div class="avatar-auth">
             {{ currentUser()?.slice(0, 2) | uppercase }}
           </div>
@@ -727,6 +761,41 @@
             <span class="auth-name">{{ currentUserFullName() || currentUser() }}</span>
             <span class="auth-role">{{ currentUserRole() }}</span>
           </div>
+
+          <!-- DROPDOWN MENU -->
+          @if (isProfileDropdownOpen()) {
+            <div class="profile-dropdown-menu" (click)="$event.stopPropagation()" style="position: absolute; top: calc(100% + 8px); right: 0; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: 0 8px 32px rgba(0,0,0,0.12); width: 220px; z-index: 10000; display: flex; flex-direction: column; overflow: hidden; padding: 0;">
+              <!-- TOP SECTION: DEPT & EMAIL -->
+              <div style="padding: 12px 14px; border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; background: #faf9f8; box-sizing: border-box; text-align: left;">
+                <span style="font-size: 12.5px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ currentUserRole() }}</span>
+                <span style="font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" [title]="currentUserEmail()">{{ currentUserEmail() || 'E-posta girilmemiş' }}</span>
+              </div>
+              
+              <!-- BOTTOM SECTION: BUTTONS -->
+              <div style="display: flex; flex-direction: column; padding: 4px; box-sizing: border-box;">
+                <button 
+                  type="button" 
+                  (click)="openProfileModal(); isProfileDropdownOpen.set(false);" 
+                  style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: var(--text-main); background: transparent; border: none; border-radius: var(--radius-sm); text-align: left; cursor: pointer; transition: all 0.2s; outline: none; width: 100%; box-sizing: border-box;"
+                  onmouseover="this.style.backgroundColor='rgba(0,120,212,0.05)';"
+                  onmouseout="this.style.backgroundColor='transparent';"
+                >
+                  <app-icon name="settings" [size]="14" color="var(--primary)"></app-icon>
+                  Profil Ayarları
+                </button>
+                <button 
+                  type="button" 
+                  (click)="logout(); isProfileDropdownOpen.set(false);" 
+                  style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: #ef4444; background: transparent; border: none; border-radius: var(--radius-sm); text-align: left; cursor: pointer; transition: all 0.2s; outline: none; width: 100%; box-sizing: border-box;"
+                  onmouseover="this.style.backgroundColor='rgba(239,68,68,0.05)';"
+                  onmouseout="this.style.backgroundColor='transparent';"
+                >
+                  <app-icon name="log-out" [size]="14" color="#ef4444"></app-icon>
+                  Çıkış Yap
+                </button>
+              </div>
+            </div>
+          }
         </div>
       </div>
     </header>
@@ -976,64 +1045,71 @@
                 <span class="greet-text">İyi Günler, {{ currentUserFullName() || currentUser() }}</span>
                 <span class="greet-divider">|</span>
                 <span class="greet-location">İstanbul <app-icon name="globe" [size]="14" color="#64748b" style="display:inline-block"></app-icon> 22°c</span>
-                <button class="tour-btn" (click)="isSimulatorOpen.set(true)">Ağ Ayarlarını Göster</button>
               </div>
 
-              <div class="carousel-container">
-                @for (slide of slides(); track $index) {
-                  <div class="carousel-slide" [class.active]="$index === activeSlide()">
-                    <img [src]="$index === 0 ? homeImageUrl() : slide.image" [alt]="$index === 0 ? homeHeadline() : slide.title" class="slide-image" />
-                    <div class="slide-overlay">
-                      <span class="slide-date">10 Temmuz 2026</span>
-                      <h2 class="slide-title">{{ $index === 0 ? homeHeadline() : slide.title }}</h2>
-                      <p class="slide-desc">{{ $index === 0 ? homeDescription() : slide.description }}</p>
-                      <button class="read-more-btn" (click)="handleToolClick({url: 'https://company.com/news', isAccessible: true, name: slide.title})">Daha Fazla Oku</button>
-                    </div>
-                  </div>
-                }
-
-                <div class="carousel-progress-bar">
+              <div class="carousel-container" style="display: flex; flex-direction: column; height: 420px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02); position: relative;">
+                <!-- Navigation Dots Overlay (Top-Right) -->
+                <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 15; background: rgba(0, 0, 0, 0.45); padding: 5px 8px; border-radius: 12px; backdrop-filter: blur(4px);">
                   @for (slide of slides(); track $index) {
-                    <div 
-                      class="progress-segment" 
-                      [class.active]="$index === activeSlide()"
+                    <button 
                       (click)="selectSlide($index)"
-                    ></div>
+                      style="width: 7px; height: 7px; border-radius: 50%; border: none; padding: 0; cursor: pointer; transition: all 0.2s;"
+                      [style.background]="$index === activeSlide() ? '#ffffff' : 'rgba(255, 255, 255, 0.4)'"
+                      [style.transform]="$index === activeSlide() ? 'scale(1.2)' : 'scale(1)'"
+                      [title]="slide.title"
+                    ></button>
                   }
                 </div>
 
-                <div class="carousel-bottom-links">
+                <!-- Slide Wrapper -->
+                <div style="flex: 1; position: relative;">
                   @for (slide of slides(); track $index) {
-                    <button 
-                      class="bottom-link-btn" 
-                      [class.active]="$index === activeSlide()"
-                      (click)="selectSlide($index)"
-                    >
-                      {{ slide.title | slice:0:28 }}...
-                    </button>
+                    <div class="carousel-slide" [class.active]="$index === activeSlide()" style="display: flex; flex-direction: column; height: 100%; position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease-in-out; pointer-events: none;" [style.opacity]="$index === activeSlide() ? 1 : 0" [style.z-index]="$index === activeSlide() ? 1 : 0" [style.pointer-events]="$index === activeSlide() ? 'auto' : 'none'">
+                      
+                      <!-- Slide Image Area (Top, taller!) -->
+                      <div style="height: 310px; width: 100%; overflow: hidden; position: relative;">
+                        <img [src]="$index === 0 ? homeImageUrl() : slide.image" [alt]="$index === 0 ? homeHeadline() : slide.title" style="width: 100%; height: 100%; object-fit: cover;" />
+                        <span style="position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.5); color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; z-index: 10;">10 Temmuz 2026</span>
+                      </div>
+
+                      <!-- Slide Caption Area (Bottom, below image) -->
+                      <div style="flex: 1; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; background: #ffffff; box-sizing: border-box; color: var(--text-main);">
+                        <h3 style="margin: 0 0 2px 0; font-size: 15px; font-weight: 700; color: var(--primary); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;">
+                          {{ $index === 0 ? homeHeadline() : slide.title }}
+                        </h3>
+                        <p style="margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                          {{ $index === 0 ? homeDescription() : slide.description }}
+                        </p>
+                      </div>
+
+                    </div>
                   }
                 </div>
               </div>
             </section>
 
             <!-- RIGHT: MY APPS TILES -->
-            <section class="apps-section">
+            <section class="apps-section" style="display: flex; flex-direction: column; height: 100%; box-sizing: border-box;">
               <div class="apps-header">
                 <h3>Kısayollarım</h3>
-                <button class="edit-apps-btn" (click)="isEditShortcutsModalOpen.set(true)" style="background:transparent; border:none; color:var(--primary); font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                <button class="edit-apps-btn" (click)="openAddShortcutsModal()" style="background:transparent; border:none; color:var(--primary); font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:4px;">
                   <app-icon name="settings" [size]="14" color="#0078d4"></app-icon> Düzenle
                 </button>
               </div>
 
-              <div class="apps-grid" style="min-height: 420px; align-content: start;">
+              <div class="apps-grid" style="flex: 1; align-content: start; overflow-y: auto; max-height: 412px; padding-right: 4px;">
                 @for (app of allShortcuts(); track app.id) {
                   @if (app.isAccessible) {
                     <div 
                       class="app-tile" 
+                      draggable="true"
+                      (dragstart)="onShortcutDragStart($event, $index)"
+                      (dragover)="onShortcutDragOver($event)"
+                      (drop)="onShortcutDrop($event, $index)"
                       (click)="handleToolClick(app)"
                       (contextmenu)="onShortcutContextMenu($event, app)"
                       [style.background-color]="app.color"
-                      style="display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 12px; height: 96px; box-sizing: border-box;"
+                      style="display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 12px; height: 96px; box-sizing: border-box; cursor: grab;"
                     >
                       <span class="tile-title">{{ app.name }}</span>
                     </div>
@@ -1049,30 +1125,66 @@
           <div class="bottom-layout-grid-three-cols">
             
             <!-- COLUMN 1: YEMEK MENÜSÜ -->
-            <div class="widget-panel">
-              <div class="widget-header" style="display: flex; align-items: center; gap: 8px;">
-                <h3>Haftalık Yemek Menüsü</h3>
+            <div class="widget-panel" style="display: flex; flex-direction: column;">
+              <div class="widget-header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <h3 style="margin:0;">Haftalık Yemek Menüsü</h3>
                 @if (currentUserRole() === 'Admin' || hasDelegatedPermission('lunch-menu')) {
                   <button type="button" (click)="openLunchMenuModal()" style="background: transparent; border: none; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0;">
                     <app-icon name="settings" [size]="14" color="var(--primary)"></app-icon> Düzenle
                   </button>
                 }
               </div>
-              <div class="widget-body lunch-list">
-                <div class="lunch-day-row"><strong>Pazartesi:</strong> {{ lunchMenu().Pazartesi }}</div>
-                <div class="lunch-day-row"><strong>Salı:</strong> {{ lunchMenu().Sali }}</div>
-                <div class="lunch-day-row"><strong>Çarşamba:</strong> {{ lunchMenu().Carsamba }}</div>
-                <div class="lunch-day-row"><strong>Perşembe:</strong> {{ lunchMenu().Persembe }}</div>
-                <div class="lunch-day-row"><strong>Cuma:</strong> {{ lunchMenu().Cuma }}</div>
+
+              <!-- Week Tabs Switcher (Only if period is multi-week) -->
+              @if (lunchMenu().period !== '1-week') {
+                <div style="display: flex; gap: 4px; padding: 8px 12px; background: #faf9f8; border-bottom: 1px solid var(--border-color); flex-wrap: wrap;">
+                  <button 
+                    (click)="activeLunchWeekView.set(0)"
+                    [style.background]="activeLunchWeekView() === 0 ? 'var(--primary)' : 'transparent'"
+                    [style.color]="activeLunchWeekView() === 0 ? '#ffffff' : 'var(--text-muted)'"
+                    style="border: none; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 10.5px; outline: none;"
+                  >1. Hafta</button>
+                  <button 
+                    (click)="activeLunchWeekView.set(1)"
+                    [style.background]="activeLunchWeekView() === 1 ? 'var(--primary)' : 'transparent'"
+                    [style.color]="activeLunchWeekView() === 1 ? '#ffffff' : 'var(--text-muted)'"
+                    style="border: none; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 10.5px; outline: none;"
+                  >2. Hafta</button>
+                  @if (lunchMenu().period === '1-month') {
+                    <button 
+                      (click)="activeLunchWeekView.set(2)"
+                      [style.background]="activeLunchWeekView() === 2 ? 'var(--primary)' : 'transparent'"
+                      [style.color]="activeLunchWeekView() === 2 ? '#ffffff' : 'var(--text-muted)'"
+                      style="border: none; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 10.5px; outline: none;"
+                    >3. Hafta</button>
+                    <button 
+                      (click)="activeLunchWeekView.set(3)"
+                      [style.background]="activeLunchWeekView() === 3 ? 'var(--primary)' : 'transparent'"
+                      [style.color]="activeLunchWeekView() === 3 ? '#ffffff' : 'var(--text-muted)'"
+                      style="border: none; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 10.5px; outline: none;"
+                    >4. Hafta</button>
+                  }
+                </div>
+              }
+
+              <div class="widget-body lunch-list" style="flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;">
+                <div class="lunch-day-row"><strong>Pazartesi:</strong> {{ lunchMenu().weeks?.[activeLunchWeekView()]?.[0] || 'Girilmedi' }}</div>
+                <div class="lunch-day-row"><strong>Salı:</strong> {{ lunchMenu().weeks?.[activeLunchWeekView()]?.[1] || 'Girilmedi' }}</div>
+                <div class="lunch-day-row"><strong>Çarşamba:</strong> {{ lunchMenu().weeks?.[activeLunchWeekView()]?.[2] || 'Girilmedi' }}</div>
+                <div class="lunch-day-row"><strong>Perşembe:</strong> {{ lunchMenu().weeks?.[activeLunchWeekView()]?.[3] || 'Girilmedi' }}</div>
+                <div class="lunch-day-row"><strong>Cuma:</strong> {{ lunchMenu().weeks?.[activeLunchWeekView()]?.[4] || 'Girilmedi' }}</div>
               </div>
             </div>
  
             <!-- COLUMN 2: ÖNEMLİ ETKİNLİKLER -->
             <div class="widget-panel">
-              <div class="widget-header">
+              <div class="widget-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <h3>Önemli Etkinlikler & Ajanda</h3>
+                @if (!isAddEventFormOpen()) {
+                  <button type="button" (click)="isAddEventFormOpen.set(true)" style="background: none; border: none; color: var(--primary); font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 2px 6px;">+ Ekle</button>
+                }
               </div>
-              <div class="widget-body" style="display:flex; flex-direction:column; box-sizing:border-box;">
+              <div class="widget-body" style="display:flex; flex-direction:column; box-sizing:border-box; position: relative;">
                 @if (selectedCalendarDate()) {
                   <div style="background: rgba(0, 120, 212, 0.05); padding: 6px 12px; border-radius: 24px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border: 1px solid rgba(0, 120, 212, 0.15);">
                     <span style="font-weight:600; color: #0078d4;">Filtre: {{ selectedCalendarDate() }}</span>
@@ -1080,7 +1192,7 @@
                   </div>
                 }
                 <!-- Events Feed scroll wrapper -->
-                <div class="events-feed-scroll-container">
+                <div class="events-feed-scroll-container" style="flex: 1;">
                   <div class="events-feed">
                     @for (ev of filteredStaticEvents(); track ev.id) {
                       <div class="event-item static-event">
@@ -1092,35 +1204,69 @@
                       </div>
                     }
                     @for (ev of filteredPersonalEvents(); track ev.id) {
-                      <div class="event-item personal-event">
-                        <span class="event-bullet blue"></span>
-                        <div class="event-info">
-                          <span class="event-title">{{ ev.name }}</span>
-                          <span class="event-date">{{ ev.date }}</span>
+                      <div class="event-item personal-event" style="display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--border-color); position: relative; width: 100%; box-sizing: border-box;">
+                        <div style="display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; width: 100%;">
+                          <div style="display: flex; align-items: center; gap: 6px;">
+                            <span class="event-bullet blue" style="flex-shrink: 0;"></span>
+                            <span class="event-title" style="font-weight: 600; font-size: 12.5px; color: var(--text-main);">{{ ev.name }}</span>
+                          </div>
+                          <span style="font-size: 9.5px; padding: 1px 5px; border-radius: 4px; font-weight: 600; background: #e1dfdd; color: var(--text-muted); flex-shrink: 0;" 
+                            [style.background]="ev.scope === 'Herkes' ? '#dff6dd' : ev.scope === 'Departman' ? '#fff4ce' : '#f3f2f1'"
+                            [style.color]="ev.scope === 'Herkes' ? '#107c41' : ev.scope === 'Departman' ? '#794500' : '#323130'">
+                            {{ ev.scope || 'Bireysel' }}
+                          </span>
                         </div>
-                        <button class="btn-remove-event" (click)="removePersonalEvent(ev.id)" title="Etkinliği kaldır">✕</button>
+                        @if (ev.description) {
+                          <p style="margin: 0 0 0 14px; font-size: 11.5px; color: var(--text-muted); line-height: 1.35; word-break: break-word;">{{ ev.description }}</p>
+                        }
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-left: 14px; margin-top: 2px;">
+                          <span class="event-date" style="font-size: 10.5px; color: #a19f9d;">{{ ev.date }}</span>
+                          <button type="button" (click)="removePersonalEvent(ev.id)" title="Etkinliği kaldır" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 10px; padding: 0; font-weight: 600;">✕ Kaldır</button>
+                        </div>
                       </div>
                     }
                   </div>
                 </div>
  
-                <!-- Toggleable Add Event Button / Form -->
-                <div class="add-event-toggle-section">
-                  <button type="button" class="btn-toggle-add-event" (click)="isAddEventFormOpen.set(!isAddEventFormOpen())">
-                    {{ isAddEventFormOpen() ? 'Kapat' : '+ Yeni Etkinlik Ekle' }}
-                  </button>
-                  
-                  @if (isAddEventFormOpen()) {
-                    <form (submit)="addPersonalEvent(); $event.preventDefault();" class="add-event-dropdown-form">
-                      <input type="text" [(ngModel)]="newEventName" name="newEventName" placeholder="Etkinlik başlığı..." required />
-                      <input type="date" [(ngModel)]="newEventDate" name="newEventDate" required />
-                      <button type="submit" class="btn btn-primary btn-sm btn-block">Ekle</button>
-                    </form>
-                  }
-                </div>
+                <!-- ABSOLUTE OVERLAY EVENT FORM -->
+                @if (isAddEventFormOpen()) {
+                  <form (submit)="addPersonalEvent(); $event.preventDefault();" class="add-event-dropdown-form" style="position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #ffffff; z-index: 20; box-sizing: border-box; overflow-y: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; margin-bottom: 4px;">
+                      <h4 style="margin: 0; font-size: 12.5px; font-weight: 700; color: var(--primary);">Yeni Etkinlik Ekle</h4>
+                      <button type="button" (click)="isAddEventFormOpen.set(false)" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 11px; font-weight: 600;">
+                        ✕ Kapat
+                      </button>
+                    </div>
+
+                    <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Etkinlik Başlığı</label>
+                      <input type="text" [(ngModel)]="newEventName" name="newEventName" placeholder="Etkinlik başlığı..." required style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; width: 100%; box-sizing: border-box;" />
+                    </div>
+
+                    <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Açıklama</label>
+                      <input type="text" [(ngModel)]="newEventDescription" name="newEventDescription" placeholder="Etkinlik açıklaması..." style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; width: 100%; box-sizing: border-box;" />
+                    </div>
+
+                    <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Tarih</label>
+                      <input type="date" [(ngModel)]="newEventDate" name="newEventDate" required style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; width: 100%; box-sizing: border-box; font-family: inherit;" />
+                    </div>
+
+                    <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Görünürlük / Kapsam</label>
+                      <select [(ngModel)]="newEventScope" name="newEventScope" style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; background: #ffffff; cursor: pointer; width: 100%; box-sizing: border-box; font-family: inherit;">
+                        <option value="Bireysel">Bireysel</option>
+                        <option value="Departman">Departman</option>
+                        <option value="Herkes">Herkes</option>
+                      </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm btn-block" style="margin-top: 4px; font-weight: 600; padding: 8px;">Ekle</button>
+                  </form>
+                }
               </div>
             </div>
- 
             <!-- COLUMN 3: TAKVİM GRID -->
             <div class="widget-panel">
               <div class="widget-header">
@@ -2617,7 +2763,7 @@
     <div class="modal-overlay" *ngIf="isEditShortcutsModalOpen()" (click)="isEditShortcutsModalOpen.set(false)"></div>
     <div class="modal" *ngIf="isEditShortcutsModalOpen()" style="max-width: 480px;">
       <div class="modal-header">
-        <h3>Kısayollarımı Düzenle</h3>
+        <h3>{{ editingShortcutId() !== null ? 'Kısayolu Düzenle' : 'Kısayollarımı Düzenle' }}</h3>
         <button class="modal-close" (click)="isEditShortcutsModalOpen.set(false)">
           <app-icon name="plus" [size]="20" style="transform: rotate(45deg)"></app-icon>
         </button>
@@ -2626,7 +2772,7 @@
         <!-- Part 1: Add Custom Shortcut URL -->
         <div class="custom-shortcut-form-block" style="background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 20px;">
           <h4 style="margin: 0 0 12px 0; font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px; border-bottom:1px solid rgba(0,0,0,0.06); padding-bottom:6px;">
-            <app-icon name="globe" [size]="15" color="#0078d4"></app-icon> Web Bağlantısı (URL) Ekle
+            <app-icon name="globe" [size]="15" color="#0078d4"></app-icon> {{ editingShortcutId() !== null ? 'Kısayol Bilgilerini Düzenle' : 'Web Bağlantısı (URL) Ekle' }}
           </h4>
           <div style="display: flex; flex-direction: column; gap: 10px;">
             <div class="form-group" style="margin: 0;">
@@ -2666,8 +2812,8 @@
                 </select>
               </div>
             }
-            <button type="button" class="btn btn-primary" (click)="addCustomShortcutLocal(); isEditShortcutsModalOpen.set(false);" style="font-size: 12.5px; padding: 10px; width: 100%; font-weight: 600; margin-top: 6px;">
-              Kısayolu Ekle & Kaydet
+            <button type="button" class="btn btn-primary" (click)="addCustomShortcutLocal();" style="font-size: 12.5px; padding: 10px; width: 100%; font-weight: 600; margin-top: 6px;">
+              {{ editingShortcutId() !== null ? 'Değişiklikleri Kaydet' : 'Kısayolu Ekle & Kaydet' }}
             </button>
           </div>
         </div>
@@ -2684,42 +2830,66 @@
 
     <!-- MODAL: EDIT PROFILE SETTINGS -->
     <div class="modal-overlay" *ngIf="isProfileModalOpen()" (click)="isProfileModalOpen.set(false)"></div>
-    <div class="modal" *ngIf="isProfileModalOpen()">
+    <div class="modal" *ngIf="isProfileModalOpen()" style="max-width: 440px; transition: max-height 0.3s ease-out; overflow: hidden;">
       <div class="modal-header">
-        <h3>Profil Bilgilerini Düzenle</h3>
+        <h3>Profil Ayarları</h3>
         <button class="modal-close" (click)="isProfileModalOpen.set(false)">
           <app-icon name="plus" [size]="20" style="transform: rotate(45deg)"></app-icon>
         </button>
       </div>
       <form (submit)="saveProfileSettings(); $event.preventDefault()">
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="prof-fullname">Ad Soyad</label>
-            <input type="text" id="prof-fullname" [(ngModel)]="profileFullName" name="profileFullName" required />
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; box-sizing: border-box;">
+          
+          <!-- Avatar Picture Changer -->
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; box-shadow: var(--shadow-sm); border: 2px solid #ffffff;">
+              {{ currentUser()?.slice(0, 2) | uppercase }}
+            </div>
+            <button type="button" class="btn btn-outline btn-xs" style="padding: 4px 10px; font-size: 11.5px; border-radius: 4px; font-weight: 600; cursor: pointer; font-family: inherit;" onclick="alert('Profil resmi değiştirme özelliği yakında eklenecektir.')">Profil Resmi Seç</button>
           </div>
-          <div class="form-group">
-            <label for="prof-email">E-posta Adresi</label>
-            <input type="email" id="prof-email" [(ngModel)]="profileEmail" name="profileEmail" required />
+
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label for="prof-fullname" style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">Ad Soyad</label>
+            <input type="text" id="prof-fullname" [ngModel]="profileFullName()" name="profileFullName" [disabled]="true" style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #faf9f8; outline: none; width: 100%; box-sizing: border-box; cursor: not-allowed; color: var(--text-muted);" />
           </div>
-          <div class="form-group">
-            <label for="prof-phone">Telefon Numarası</label>
-            <input type="text" id="prof-phone" [(ngModel)]="profilePhone" name="profilePhone" />
+          
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label for="prof-email" style="font-size: 11.5px; font-weight: 600; color: var(--text-muted);">E-posta Adresi</label>
+            <input type="email" id="prof-email" [ngModel]="profileEmail()" name="profileEmail" [disabled]="true" style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #faf9f8; outline: none; width: 100%; box-sizing: border-box; cursor: not-allowed; color: var(--text-muted);" />
           </div>
-          <div class="form-group">
-            <label for="prof-birthdate">Doğum Tarihi</label>
-            <input type="date" id="prof-birthdate" [(ngModel)]="profileBirthdate" name="profileBirthdate" />
-          </div>
-          <div class="form-group">
-            <button type="button" class="btn btn-outline" (click)="openChangePasswordModal()" style="width: 100%; font-weight: 600; margin-top: 8px; font-family: inherit;">
-              Şifremi Değiştirmek İstiyorum
+
+          <div class="form-group" style="margin: 4px 0 0 0;">
+            <button 
+              type="button" 
+              class="btn btn-outline btn-block" 
+              (click)="isChangePasswordExpanded.set(!isChangePasswordExpanded())" 
+              style="width: 100%; font-weight: 600; font-family: inherit; font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px;"
+            >
+              <app-icon name="lock" [size]="14"></app-icon>
+              {{ isChangePasswordExpanded() ? 'Şifre Değişikliğini Kapat' : 'Şifremi Değiştirmek İstiyorum' }}
             </button>
           </div>
+
+          <!-- Expanded Password Section -->
+          @if (isChangePasswordExpanded()) {
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #faf9f8; border: 1px solid var(--border-color); border-radius: 6px; margin-top: 4px;">
+              <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="prof-old-pass" style="font-size: 11.5px; font-weight: 600; color: var(--text-main);">Mevcut Şifre</label>
+                <input type="password" id="prof-old-pass" [ngModel]="profileOldPassword()" (ngModelChange)="profileOldPassword.set($event)" name="profileOldPassword" required placeholder="Mevcut şifrenizi girin" style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; outline: none; width: 100%; box-sizing: border-box; font-family: inherit;" />
+              </div>
+              <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="prof-new-pass" style="font-size: 11.5px; font-weight: 600; color: var(--text-main);">Yeni Şifre</label>
+                <input type="password" id="prof-new-pass" [ngModel]="profileNewPassword()" (ngModelChange)="profileNewPassword.set($event)" name="profileNewPassword" required placeholder="Yeni şifrenizi belirleyin" style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; outline: none; width: 100%; box-sizing: border-box; font-family: inherit;" />
+              </div>
+            </div>
+          }
+
         </div>
-        <div class="modal-footer" style="justify-content: space-between;">
-          <button type="button" class="btn btn-outline btn-delete" (click)="logout(); isProfileModalOpen.set(false)">Oturumu Kapat</button>
+        <div class="modal-footer" style="justify-content: space-between; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border-color); padding: 14px 20px;">
+          <button type="button" class="btn btn-outline btn-delete" (click)="logout(); isProfileModalOpen.set(false)" style="font-weight: 600; color: #ef4444; border-color: rgba(239,68,68,0.3); font-family: inherit; font-size: 12.5px;">Oturumu Kapat</button>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-outline" (click)="isProfileModalOpen.set(false)">Vazgeç</button>
-            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <button type="button" class="btn btn-outline" (click)="isProfileModalOpen.set(false)" style="font-weight: 600; font-family: inherit; font-size: 12.5px;">Vazgeç</button>
+            <button type="submit" class="btn btn-primary" style="font-weight: 600; font-family: inherit; font-size: 12.5px;">Kaydet</button>
           </div>
         </div>
       </form>
@@ -2809,7 +2979,53 @@
           <app-icon name="plus" [size]="20" style="transform: rotate(45deg)"></app-icon>
         </button>
       </div>
-      <div class="drawer-body">
+      <div class="drawer-body" style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto;">
+        @if (currentUserRole() === 'Admin' || currentUserRole() === 'IT Department' || currentUserRole() === 'HR Department' || currentUserRole() === 'Finance Department' || currentUserRole() === 'Marketing Department' || currentUserRole() === 'Operations Department' || hasDelegatedPermission('announcements')) {
+          <button type="button" (click)="isAddAnnouncementFormOpen.set(!isAddAnnouncementFormOpen())" style="width: 100%; padding: 8px 12px; font-size: 12px; font-weight: 600; background: var(--primary); color: #ffffff; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; outline: none; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+            <span>📢 {{ isAddAnnouncementFormOpen() ? 'Formu Kapat' : 'Yeni Duyuru Yayınla' }}</span>
+          </button>
+        }
+
+        @if (isAddAnnouncementFormOpen()) {
+          <form (submit)="publishAnnouncement(); $event.preventDefault();" style="display: flex; flex-direction: column; gap: 8px; background: #faf9f8; border: 1px solid var(--border-color); padding: 12px; border-radius: 6px; box-sizing: border-box;">
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Başlık</label>
+              <input type="text" [(ngModel)]="newAnnTitle" name="newAnnTitle" placeholder="Duyuru başlığı..." required style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; box-sizing: border-box;" />
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">İçerik</label>
+              <textarea [(ngModel)]="newAnnContent" name="newAnnContent" placeholder="Duyuru içeriği..." required rows="3" style="padding: 6px 10px; font-size: 12.5px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 8px; box-sizing: border-box;">
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+                <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Önem Derecesi</label>
+                <select [(ngModel)]="newAnnPriority" name="newAnnPriority" style="padding: 6px; font-size: 12px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; background: #ffffff; font-family: inherit; cursor: pointer; width: 100%; box-sizing: border-box;">
+                  <option value="info">Bilgi (Mavi)</option>
+                  <option value="success">Başarı (Yeşil)</option>
+                  <option value="warning">Uyarı (Sarı)</option>
+                  <option value="danger">Kritik (Kırmızı)</option>
+                </select>
+              </div>
+
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+                <label style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Erişecek Kitle</label>
+                <select [(ngModel)]="newAnnDeptId" name="newAnnDeptId" style="padding: 6px; font-size: 12px; border: 1px solid var(--border-color); border-radius: 4px; outline: none; background: #ffffff; font-family: inherit; cursor: pointer; width: 100%; box-sizing: border-box;">
+                  <option [ngValue]="null">Herkes</option>
+                  <option [ngValue]="1">IT Department</option>
+                  <option [ngValue]="2">HR Department</option>
+                  <option [ngValue]="3">Finance Department</option>
+                  <option [ngValue]="4">Marketing Department</option>
+                  <option [ngValue]="5">Operations Department</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" style="margin-top: 4px; padding: 8px; font-size: 12.5px; font-weight: 700; background: #107c41; color: #ffffff; border: none; border-radius: 4px; cursor: pointer; text-align: center; width: 100%;">Yayınla</button>
+          </form>
+        }
+
         <div class="broadcasts-card">
           <div class="announcements-header-tabs">
             <button [class.active]="announcementFilter() === 'all'" (click)="announcementFilter.set('all')">Tüm Duyurular</button>
@@ -2842,31 +3058,95 @@
         </button>
       </div>
       <div class="modal-body" style="font-family: inherit; display: flex; flex-direction: column; gap: 14px;">
-        <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;">Şirket genelinde görüntülenecek haftalık yemek menüsünü güncelleyin:</p>
+        <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;">Şirket genelinde görüntülenecek yemek menüsünü güncelleyin:</p>
         
+        <!-- Period Selection -->
         <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">PAZARTESİ</label>
-          <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchPazartesi()" (ngModelChange)="lunchPazartesi.set($event)" />
+          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">GİRİŞ DÖNEM ARALIĞI</label>
+          <select 
+            [ngModel]="lunchEditPeriod()" 
+            (ngModelChange)="lunchEditPeriod.set($event); activeLunchWeekEdit.set(0);" 
+            style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; outline: none; font-family: inherit; cursor: pointer; width: 100%; box-sizing: border-box;"
+          >
+            <option value="1-week">1 Hafta (5 İş Günü)</option>
+            <option value="2-week">2 Hafta (10 İş Günü)</option>
+            <option value="1-month">1 Ay (20 İş Günü)</option>
+          </select>
         </div>
+
+        <!-- Start Date Selection -->
+        <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">MENÜ BAŞLANGIÇ TARİHİ (PAZARTESİ)</label>
+          <input 
+            type="date" 
+            [ngModel]="lunchEditStartDate()" 
+            (ngModelChange)="lunchEditStartDate.set($event)" 
+            style="padding: 8px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background: #ffffff; outline: none; font-family: inherit; width: 100%; box-sizing: border-box;"
+          />
+        </div>
+
+        <!-- Week tabs for editing (If period is > 1 week) -->
+        @if (lunchEditPeriod() !== '1-week') {
+          <div style="display: flex; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--border-color); margin-top: 4px;">
+            <button 
+              type="button"
+              (click)="activeLunchWeekEdit.set(0)"
+              [style.background]="activeLunchWeekEdit() === 0 ? 'var(--primary)' : 'transparent'"
+              [style.color]="activeLunchWeekEdit() === 0 ? '#ffffff' : 'var(--text-muted)'"
+              style="border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 11px; outline: none;"
+            >1. Hafta</button>
+            <button 
+              type="button"
+              (click)="activeLunchWeekEdit.set(1)"
+              [style.background]="activeLunchWeekEdit() === 1 ? 'var(--primary)' : 'transparent'"
+              [style.color]="activeLunchWeekEdit() === 1 ? '#ffffff' : 'var(--text-muted)'"
+              style="border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 11px; outline: none;"
+            >2. Hafta</button>
+            @if (lunchEditPeriod() === '1-month') {
+              <button 
+                type="button"
+                (click)="activeLunchWeekEdit.set(2)"
+                [style.background]="activeLunchWeekEdit() === 2 ? 'var(--primary)' : 'transparent'"
+                [style.color]="activeLunchWeekEdit() === 2 ? '#ffffff' : 'var(--text-muted)'"
+                style="border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 11px; outline: none;"
+              >3. Hafta</button>
+              <button 
+                type="button"
+                (click)="activeLunchWeekEdit.set(3)"
+                [style.background]="activeLunchWeekEdit() === 3 ? 'var(--primary)' : 'transparent'"
+                [style.color]="activeLunchWeekEdit() === 3 ? '#ffffff' : 'var(--text-muted)'"
+                style="border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 11px; outline: none;"
+              >4. Hafta</button>
+            }
+          </div>
+        }
         
-        <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">SALI</label>
-          <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchSali()" (ngModelChange)="lunchSali.set($event)" />
-        </div>
+        <!-- Day inputs for selected editing week -->
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">PAZARTESİ ({{ getEditDayDate(0) }})</label>
+            <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchEditWeeks()[activeLunchWeekEdit()][0]" (ngModelChange)="updateLunchEditValue(0, $event)" />
+          </div>
+          
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">SALI ({{ getEditDayDate(1) }})</label>
+            <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchEditWeeks()[activeLunchWeekEdit()][1]" (ngModelChange)="updateLunchEditValue(1, $event)" />
+          </div>
 
-        <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">ÇARŞAMBA</label>
-          <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchCarsamba()" (ngModelChange)="lunchCarsamba.set($event)" />
-        </div>
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">ÇARŞAMBA ({{ getEditDayDate(2) }})</label>
+            <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchEditWeeks()[activeLunchWeekEdit()][2]" (ngModelChange)="updateLunchEditValue(2, $event)" />
+          </div>
 
-        <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">PERŞEMBE</label>
-          <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchPersembe()" (ngModelChange)="lunchPersembe.set($event)" />
-        </div>
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">PERŞEMBE ({{ getEditDayDate(3) }})</label>
+            <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchEditWeeks()[activeLunchWeekEdit()][3]" (ngModelChange)="updateLunchEditValue(3, $event)" />
+          </div>
 
-        <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-          <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">CUMA</label>
-          <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchCuma()" (ngModelChange)="lunchCuma.set($event)" />
+          <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">CUMA ({{ getEditDayDate(4) }})</label>
+            <input type="text" class="form-control" style="font-size: 13px; height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; background: #ffffff;" [ngModel]="lunchEditWeeks()[activeLunchWeekEdit()][4]" (ngModelChange)="updateLunchEditValue(4, $event)" />
+          </div>
         </div>
       </div>
       <div class="modal-footer" style="display: flex; gap: 10px; justify-content: flex-end;">
@@ -2983,6 +3263,16 @@
       style="position: fixed; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: 0 4px 16px rgba(0,0,0,0.15); padding: 4px 0; z-index: 9999; min-width: 150px;"
       (click)="$event.stopPropagation()"
     >
+      @if (contextMenuApp()?.isCustom) {
+        <button 
+          (click)="editShortcutViaContextMenu()" 
+          style="width: 100%; border: none; background: transparent; padding: 8px 16px; font-size: 13px; text-align: left; cursor: pointer; color: var(--text-main); font-family: inherit; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: background 0.2s;"
+          onmouseover="this.style.background='#faf9f8'"
+          onmouseout="this.style.background='transparent'"
+        >
+          <app-icon name="edit" [size]="13" color="var(--primary)"></app-icon> Düzenle
+        </button>
+      }
       <button 
         (click)="removeShortcutViaContextMenu()" 
         style="width: 100%; border: none; background: transparent; padding: 8px 16px; font-size: 13px; text-align: left; cursor: pointer; color: #ef4444; font-family: inherit; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: background 0.2s;"

@@ -116,6 +116,8 @@ interface PortalEvent {
   name: string;
   date: string;
   isStatic: boolean;
+  description?: string;
+  scope?: 'Bireysel' | 'Departman' | 'Herkes';
 }
 
 @Component({
@@ -146,6 +148,7 @@ export class App implements OnInit {
   protected readonly authRole = signal<string>('HR Department'); // Default registering department (matches HR role)
   protected readonly authEmail = signal<string>('');
   protected readonly authPhone = signal<string>('');
+  protected readonly authBirthday = signal<string>('');
   protected readonly rememberMe = signal<boolean>(false);
 
   // Password reset state
@@ -159,6 +162,9 @@ export class App implements OnInit {
 
   // Profile Edit State
   protected readonly isProfileModalOpen = signal<boolean>(false);
+  protected readonly isProfileDropdownOpen = signal<boolean>(false);
+  protected readonly isChangePasswordExpanded = signal<boolean>(false);
+  protected readonly currentUserEmail = signal<string>('');
   protected readonly profileFullName = signal<string>('');
   protected readonly profileEmail = signal<string>('');
   protected readonly profilePhone = signal<string>('');
@@ -177,6 +183,8 @@ export class App implements OnInit {
   protected readonly customShortcutTitle = signal<string>('');
   protected readonly customShortcutUrl = signal<string>('');
   protected readonly customShortcutTargetDept = signal<string>('Everyone');
+  protected readonly shortcutOrder = signal<number[]>([]);
+  protected readonly draggedIndex = signal<number | null>(null);
   protected readonly allShortcuts = computed(() => {
     const userRole = this.currentUserRole() || 'Guest';
     const filteredGlobals = this.globalCustomShortcuts().filter(s => {
@@ -184,7 +192,18 @@ export class App implements OnInit {
       if (userRole === 'Admin' || userRole === 'IT Department') return true;
       return s.targetDept.toLowerCase() === userRole.toLowerCase();
     });
-    return [...this.shortcuts(), ...filteredGlobals, ...this.customShortcuts()];
+    const combined = [...this.shortcuts(), ...filteredGlobals, ...this.customShortcuts()];
+    const order = this.shortcutOrder();
+    if (order.length > 0) {
+      combined.sort((a, b) => {
+        let idxA = order.indexOf(a.id);
+        let idxB = order.indexOf(b.id);
+        if (idxA === -1) idxA = 9999;
+        if (idxB === -1) idxB = 9999;
+        return idxA - idxB;
+      });
+    }
+    return combined;
   });
   protected readonly announcements = signal<Announcement[]>([]);
   protected readonly recentLogs = signal<DeviceLog[]>([]);
@@ -209,21 +228,38 @@ export class App implements OnInit {
   // Floating Drawer States
   protected readonly isChatDrawerOpen = signal<boolean>(false);
   protected readonly isAnnouncementsDrawerOpen = signal<boolean>(false);
+  protected readonly isAddAnnouncementFormOpen = signal<boolean>(false);
+  protected readonly newAnnTitle = signal<string>('');
+  protected readonly newAnnContent = signal<string>('');
+  protected readonly newAnnPriority = signal<string>('info');
+  protected readonly newAnnDeptId = signal<number | null>(null);
 
   // Cafeteria Lunch Menu (Yemek Menüsü)
-  protected readonly lunchMenu = signal<{ Pazartesi: string, Sali: string, Carsamba: string, Persembe: string, Cuma: string }>({
-    Pazartesi: 'Mercimek Çorbası, İzmir Köfte, Pirinç Pilavı, Cacık',
-    Sali: 'Yayla Çorbası, Tavuk Sote, Makarna, Kemalpaşa Tatlısı',
-    Carsamba: 'Ezogelin Çorbası, Kuru Fasulye, Bulgur Pilavı, Turşu',
-    Persembe: 'Tarhana Çorbası, Fırın Poşetinde Tavuk, Fırın Patates, Salata',
-    Cuma: 'Düğün Çorbası, Kadınbudu Köfte, Erişte, Ayran'
+  protected readonly lunchMenu = signal<{
+    period: '1-week' | '2-week' | '1-month',
+    weeks: string[][],
+    startDate?: string
+  }>({
+    period: '1-week',
+    weeks: [
+      ['Mercimek Çorbası, İzmir Köfte, Pirinç Pilavı, Cacık', 'Yayla Çorbası, Tavuk Sote, Makarna, Kemalpaşa Tatlısı', 'Ezogelin Çorbası, Kuru Fasulye, Bulgur Pilavı, Turşu', 'Tarhana Çorbası, Fırın Poşetinde Tavuk, Fırın Patates, Salata', 'Düğün Çorbası, Kadınbudu Köfte, Erişte, Ayran'],
+      ['Yayla Çorbası, Etli Bezelye, Pirinç Pilavı, Cacık', 'Ezogelin Çorbası, Izgara Tavuk, Makarna, Meyve', 'Mercimek Çorbası, Nohut Yemeği, Bulgur Pilavı, Yoğurt', 'Tarhana Çorbası, Karnıyarık, Pirinç Pilavı, Salata', 'Domates Çorbası, Şinitzel, Patates Tava, Tatlı'],
+      ['Süzme Mercimek, Fırın Makarna, Karışık Pizza, Ayran', 'Yayla Çorbası, Tas Kebabı, Şehriyeli Pilav, Cacık', 'Analı Kızlı Çorba, Kuru Fasulye, Pirinç Pilavı, Komposto', 'Ezogelin Çorba, Kadınbudu Köfte, Makarna, Salata', 'Tarhana Çorbası, İzmir Köfte, Bulgur Pilavı, Yoğurt'],
+      ['Domates Çorbası, Mantı, Patates Kızartması, Salata', 'Yayla Çorbası, Etli Nohut, Bulgur Pilavı, Cacık', 'Mercimek Çorbası, Tavuk Pirzola, Pirinç Pilavı, Meyve', 'Tarhana Çorbası, Biber Dolması, Makarna, Yoğurt', 'Sebze Çorbası, Alabalık Tava, Patates Tava, Tatlı']
+    ],
+    startDate: '2026-07-13'
   });
   protected readonly isLunchMenuModalOpen = signal<boolean>(false);
-  protected readonly lunchPazartesi = signal<string>('');
-  protected readonly lunchSali = signal<string>('');
-  protected readonly lunchCarsamba = signal<string>('');
-  protected readonly lunchPersembe = signal<string>('');
-  protected readonly lunchCuma = signal<string>('');
+  protected readonly activeLunchWeekView = signal<number>(0);
+  protected readonly activeLunchWeekEdit = signal<number>(0);
+  protected readonly lunchEditPeriod = signal<'1-week' | '2-week' | '1-month'>('1-week');
+  protected readonly lunchEditStartDate = signal<string>('2026-07-13');
+  protected readonly lunchEditWeeks = signal<string[][]>([
+    ['', '', '', '', ''],
+    ['', '', '', '', ''],
+    ['', '', '', '', ''],
+    ['', '', '', '', '']
+  ]);
 
   // Events Calendar (Önemli Etkinlikler)
   protected readonly events = signal<PortalEvent[]>([
@@ -234,6 +270,8 @@ export class App implements OnInit {
   protected readonly personalEvents = signal<PortalEvent[]>([]);
   protected readonly newEventName = signal<string>('');
   protected readonly newEventDate = signal<string>('');
+  protected readonly newEventDescription = signal<string>('');
+  protected readonly newEventScope = signal<'Bireysel' | 'Departman' | 'Herkes'>('Herkes');
   protected readonly isAddEventFormOpen = signal<boolean>(false);
 
   // Dynamic Month Calendar State
@@ -774,6 +812,7 @@ export class App implements OnInit {
       this.currentUser.set(savedUser);
       this.currentUserRole.set(localStorage.getItem('role'));
       this.currentUserFullName.set(localStorage.getItem('fullName'));
+      this.currentUserEmail.set(localStorage.getItem('email') || '');
     }
 
     // 2. Restore rememberMe credentials
@@ -849,12 +888,37 @@ export class App implements OnInit {
     const savedLunch = localStorage.getItem('lunchMenu');
     if (savedLunch) {
       try {
-        this.lunchMenu.set(JSON.parse(savedLunch));
-      } catch (e) {}
+        const parsed = JSON.parse(savedLunch);
+        if (parsed && parsed.weeks && Array.isArray(parsed.weeks)) {
+          this.lunchMenu.set(parsed);
+        } else if (parsed && parsed.Pazartesi) {
+          this.lunchMenu.set({
+            period: '1-week',
+            weeks: [
+              [parsed.Pazartesi, parsed.Sali, parsed.Carsamba, parsed.Persembe, parsed.Cuma],
+              ['', '', '', '', ''],
+              ['', '', '', '', ''],
+              ['', '', '', '', '']
+            ]
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing saved lunch menu', e);
+      }
     }
 
     // Restore custom shortcuts
     this.loadCustomShortcutsForUser();
+
+    // Restore shortcuts order
+    const savedOrder = localStorage.getItem('shortcut_order');
+    if (savedOrder) {
+      try {
+        this.shortcutOrder.set(JSON.parse(savedOrder));
+      } catch (e) {
+        console.error('Error parsing saved shortcut order', e);
+      }
+    }
 
     this.loadProfile();
 
@@ -932,7 +996,9 @@ export class App implements OnInit {
       id: Date.now(),
       name: this.newEventName().trim(),
       date: this.newEventDate().trim(),
-      isStatic: false
+      isStatic: false,
+      description: this.newEventDescription().trim(),
+      scope: this.newEventScope()
     };
     this.personalEvents.update(curr => {
       const updated = [...curr, newEv];
@@ -941,6 +1007,9 @@ export class App implements OnInit {
     });
     this.newEventName.set('');
     this.newEventDate.set('');
+    this.newEventDescription.set('');
+    this.newEventScope.set('Herkes');
+    this.isAddEventFormOpen.set(false);
   }
 
   protected removePersonalEvent(id: number) {
@@ -1109,25 +1178,77 @@ export class App implements OnInit {
 
   protected openLunchMenuModal() {
     const current = this.lunchMenu();
-    this.lunchPazartesi.set(current.Pazartesi);
-    this.lunchSali.set(current.Sali);
-    this.lunchCarsamba.set(current.Carsamba);
-    this.lunchPersembe.set(current.Persembe);
-    this.lunchCuma.set(current.Cuma);
+    this.lunchEditPeriod.set(current.period || '1-week');
+    this.lunchEditStartDate.set(current.startDate || '2026-07-13');
+    this.lunchEditWeeks.set(current.weeks ? current.weeks.map(w => [...w]) : [
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', '']
+    ]);
+    this.activeLunchWeekEdit.set(0);
     this.isLunchMenuModalOpen.set(true);
   }
 
   protected saveLunchMenu() {
     const updated = {
-      Pazartesi: this.lunchPazartesi(),
-      Sali: this.lunchSali(),
-      Carsamba: this.lunchCarsamba(),
-      Persembe: this.lunchPersembe(),
-      Cuma: this.lunchCuma()
+      period: this.lunchEditPeriod(),
+      weeks: this.lunchEditWeeks().map(w => [...w]),
+      startDate: this.lunchEditStartDate()
     };
     this.lunchMenu.set(updated);
     localStorage.setItem('lunchMenu', JSON.stringify(updated));
+    this.activeLunchWeekView.set(0);
     this.isLunchMenuModalOpen.set(false);
+    alert('Yemek menüsü başarıyla kaydedildi.');
+  }
+
+  protected getDayDate(weekIndex: number, dayIndex: number): string {
+    const menu = this.lunchMenu();
+    const start = menu.startDate || '2026-07-13';
+    try {
+      const startDate = new Date(start);
+      const targetDate = new Date(startDate.getTime());
+      targetDate.setDate(startDate.getDate() + (weekIndex * 7) + dayIndex);
+      
+      const dd = String(targetDate.getDate()).padStart(2, '0');
+      const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+      const yyyy = targetDate.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  protected getEditDayDate(dayIndex: number): string {
+    const start = this.lunchEditStartDate();
+    const weekIndex = this.activeLunchWeekEdit();
+    try {
+      const startDate = new Date(start);
+      const targetDate = new Date(startDate.getTime());
+      targetDate.setDate(startDate.getDate() + (weekIndex * 7) + dayIndex);
+      
+      const dd = String(targetDate.getDate()).padStart(2, '0');
+      const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+      const yyyy = targetDate.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  protected updateLunchEditValue(dayIndex: number, val: string) {
+    this.lunchEditWeeks.update(weeks => {
+      const updated = weeks.map((w, idx) => {
+        if (idx === this.activeLunchWeekEdit()) {
+          const wNew = [...w];
+          wNew[dayIndex] = val;
+          return wNew;
+        }
+        return w;
+      });
+      return updated;
+    });
   }
 
   protected deleteActiveDocument() {
@@ -1297,9 +1418,9 @@ export class App implements OnInit {
   protected openProfileModal() {
     this.profileFullName.set(this.currentUserFullName() || '');
     this.profileEmail.set(localStorage.getItem('email') || '');
-    this.profilePhone.set(localStorage.getItem('phoneNumber') || '');
-    this.profileBirthdate.set(localStorage.getItem('birthdate') || '');
-    this.profilePassword.set('');
+    this.profileOldPassword.set('');
+    this.profileNewPassword.set('');
+    this.isChangePasswordExpanded.set(false);
     this.isProfileModalOpen.set(true);
   }
 
@@ -1308,27 +1429,40 @@ export class App implements OnInit {
     const username = this.currentUser();
     if (!username) return;
 
-    const payload = {
-      username: username,
-      fullName: this.profileFullName(),
-      email: this.profileEmail(),
-      phoneNumber: this.profilePhone(),
-      newPassword: this.profilePassword() || null
-    };
-
-    this.http.post<any>(`${this.authUrl}/update-profile`, payload).subscribe({
-      next: (res) => {
-        localStorage.setItem('fullName', res.fullName);
-        localStorage.setItem('birthdate', this.profileBirthdate());
-        this.currentUserFullName.set(res.fullName);
-        alert('Profil bilgileri başarıyla güncellendi!');
-        this.isProfileModalOpen.set(false);
-        this.loadProfile();
-      },
-      error: (err) => {
-        alert(err.error || 'Profil güncellenirken hata oluştu.');
+    if (this.isChangePasswordExpanded()) {
+      const oldPass = this.profileOldPassword().trim();
+      const newPass = this.profileNewPassword().trim();
+      if (!oldPass || !newPass) {
+        alert('Lütfen şifre alanlarını doldurun.');
+        return;
       }
-    });
+      if (newPass.length < 6) {
+        alert('Yeni şifreniz en az 6 karakter olmalıdır.');
+        return;
+      }
+
+      const chgPayload = {
+        username: username,
+        oldPassword: oldPass,
+        newPassword: newPass
+      };
+
+      this.http.post<any>(`${this.authUrl}/change-password`, chgPayload).subscribe({
+        next: () => {
+          this.isProfileModalOpen.set(false);
+          this.isChangePasswordExpanded.set(false);
+          this.profileOldPassword.set('');
+          this.profileNewPassword.set('');
+          alert('Şifreniz başarıyla değiştirildi!');
+        },
+        error: (err) => {
+          alert(err.error?.error || 'Eski şifre hatalı veya güncellenirken hata oluştu.');
+        }
+      });
+    } else {
+      this.isProfileModalOpen.set(false);
+      alert('Profil ayarları başarıyla güncellendi.');
+    }
   }
 
   protected openChangePasswordModal() {
@@ -1429,11 +1563,13 @@ export class App implements OnInit {
           localStorage.setItem('username', res.username);
           localStorage.setItem('role', res.role);
           localStorage.setItem('fullName', res.fullName);
+          localStorage.setItem('email', res.email || '');
 
           this.isLoggedIn.set(true);
           this.currentUser.set(res.username);
           this.currentUserRole.set(res.role);
           this.currentUserFullName.set(res.fullName);
+          this.currentUserEmail.set(res.email || '');
 
           if (this.rememberMe()) {
             localStorage.setItem('rememberMe', 'true');
@@ -1458,8 +1594,8 @@ export class App implements OnInit {
   }
 
   private executeRegister() {
-    if (!this.authUsername().trim() || !this.authPassword().trim() || !this.authConfirmPassword().trim()) {
-      this.authError.set('Lütfen kullanıcı adı ve şifre alanlarını doldurun.');
+    if (!this.authUsername().trim() || !this.authPassword().trim() || !this.authConfirmPassword().trim() || !this.authFullName().trim() || !this.authEmail().trim() || !this.authBirthday().trim()) {
+      this.authError.set('Lütfen tüm alanları (Ad Soyad, E-posta, Doğum Günü, Şifre) doldurun.');
       return;
     }
 
@@ -1474,7 +1610,9 @@ export class App implements OnInit {
     const payload = {
       username: this.authUsername(),
       password: this.authPassword(),
-      email: this.authEmail()
+      email: this.authEmail(),
+      fullName: this.authFullName(),
+      birthday: this.authBirthday()
     };
 
     this.http.post<any>(`${this.authUrl}/register`, payload).subscribe({
@@ -1484,6 +1622,9 @@ export class App implements OnInit {
         setTimeout(() => {
           this.authMode.set('login');
           this.authPassword.set('');
+          this.authFullName.set('');
+          this.authEmail.set('');
+          this.authBirthday.set('');
         }, 2000);
       },
       error: (err) => {
@@ -1562,11 +1703,13 @@ export class App implements OnInit {
     localStorage.removeItem('username');
     localStorage.removeItem('role');
     localStorage.removeItem('fullName');
+    localStorage.removeItem('email');
     
     this.isLoggedIn.set(false);
     this.currentUser.set(null);
     this.currentUserRole.set(null);
     this.currentUserFullName.set(null);
+    this.currentUserEmail.set('');
     
     this.activeTab.set('home');
     this.isProfileModalOpen.set(false);
@@ -2833,6 +2976,27 @@ export class App implements OnInit {
     this.isAlertBannerVisible.set(false);
   }
 
+  protected readonly editingShortcutId = signal<number | null>(null);
+
+  protected openAddShortcutsModal() {
+    this.editingShortcutId.set(null);
+    this.customShortcutTitle.set('');
+    this.customShortcutUrl.set('');
+    this.customShortcutTargetDept.set('Everyone');
+    this.isEditShortcutsModalOpen.set(true);
+  }
+
+  protected editShortcutViaContextMenu() {
+    const app = this.contextMenuApp();
+    if (!app) return;
+    this.editingShortcutId.set(app.id);
+    this.customShortcutTitle.set(app.name);
+    this.customShortcutUrl.set(app.url || '');
+    this.customShortcutTargetDept.set(app.targetDept || 'Everyone');
+    this.isEditShortcutsModalOpen.set(true);
+    this.contextMenuVisible.set(false);
+  }
+
   protected addCustomShortcutLocal() {
     const title = this.customShortcutTitle().trim();
     let url = this.customShortcutUrl().trim();
@@ -2844,33 +3008,61 @@ export class App implements OnInit {
     if (!/^https?:\/\//i.test(url)) {
       url = 'https://' + url;
     }
-    const isIT = this.currentUserRole() === 'IT Department' || this.currentUserRole() === 'Admin';
-    const newItem = {
-      id: Date.now(),
-      name: title,
-      url: url,
-      icon: 'globe',
-      color: '#0078d4',
-      description: 'Kullanıcı tarafından eklenen özel kısayol.',
-      departmentId: null,
-      isLocked: false,
-      isAccessible: true,
-      isCustom: true,
-      targetDept: isIT ? this.customShortcutTargetDept() : 'Everyone'
-    };
     
-    if (isIT) {
-      this.globalCustomShortcuts.update(list => [...list, newItem]);
-      localStorage.setItem('custom_shortcuts_global', JSON.stringify(this.globalCustomShortcuts()));
+    const isIT = this.currentUserRole() === 'IT Department' || this.currentUserRole() === 'Admin';
+    const editId = this.editingShortcutId();
+
+    if (editId !== null) {
+      // Update existing
+      if (isIT) {
+        this.globalCustomShortcuts.update(list => list.map(item => {
+          if (item.id === editId) {
+            return { ...item, name: title, url: url, targetDept: this.customShortcutTargetDept() };
+          }
+          return item;
+        }));
+        localStorage.setItem('custom_shortcuts_global', JSON.stringify(this.globalCustomShortcuts()));
+      } else {
+        this.customShortcuts.update(list => list.map(item => {
+          if (item.id === editId) {
+            return { ...item, name: title, url: url };
+          }
+          return item;
+        }));
+        const username = this.currentUser() || 'anonymous';
+        localStorage.setItem(`custom_shortcuts_${username}`, JSON.stringify(this.customShortcuts()));
+      }
+      this.editingShortcutId.set(null);
     } else {
-      this.customShortcuts.update(list => [...list, newItem]);
-      const username = this.currentUser() || 'anonymous';
-      localStorage.setItem(`custom_shortcuts_${username}`, JSON.stringify(this.customShortcuts()));
+      // Create new
+      const newItem = {
+        id: Date.now(),
+        name: title,
+        url: url,
+        icon: 'globe',
+        color: '#0078d4',
+        description: 'Kullanıcı tarafından eklenen özel kısayol.',
+        departmentId: null,
+        isLocked: false,
+        isAccessible: true,
+        isCustom: true,
+        targetDept: isIT ? this.customShortcutTargetDept() : 'Everyone'
+      };
+      
+      if (isIT) {
+        this.globalCustomShortcuts.update(list => [...list, newItem]);
+        localStorage.setItem('custom_shortcuts_global', JSON.stringify(this.globalCustomShortcuts()));
+      } else {
+        this.customShortcuts.update(list => [...list, newItem]);
+        const username = this.currentUser() || 'anonymous';
+        localStorage.setItem(`custom_shortcuts_${username}`, JSON.stringify(this.customShortcuts()));
+      }
     }
     
     this.customShortcutTitle.set('');
     this.customShortcutUrl.set('');
     this.customShortcutTargetDept.set('Everyone');
+    this.isEditShortcutsModalOpen.set(false);
   }
 
   protected removeCustomShortcutLocal(id: number) {
@@ -2909,6 +3101,34 @@ export class App implements OnInit {
       this.togglePinApp(app.id);
     }
     this.contextMenuVisible.set(false);
+  }
+
+  protected onShortcutDragStart(event: DragEvent, index: number) {
+    this.draggedIndex.set(index);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+    }
+  }
+
+  protected onShortcutDragOver(event: DragEvent) {
+    event.preventDefault();
+  }
+
+  protected onShortcutDrop(event: DragEvent, targetIndex: number) {
+    event.preventDefault();
+    const sourceIndex = this.draggedIndex();
+    if (sourceIndex === null || sourceIndex === targetIndex) return;
+
+    // Reorder based on current allShortcuts computed value
+    const currentList = [...this.allShortcuts()];
+    const movedItem = currentList.splice(sourceIndex, 1)[0];
+    currentList.splice(targetIndex, 0, movedItem);
+
+    // Extract the new IDs order
+    const newOrder = currentList.map(item => item.id);
+    this.shortcutOrder.set(newOrder);
+    localStorage.setItem('shortcut_order', JSON.stringify(newOrder));
+    this.draggedIndex.set(null);
   }
 
   protected prevMonth() {
@@ -3260,5 +3480,36 @@ export class App implements OnInit {
     } else {
       this.adminSubTab.set('users');
     }
+  }
+
+  protected publishAnnouncement() {
+    const title = this.newAnnTitle().trim();
+    const content = this.newAnnContent().trim();
+    if (!title || !content) {
+      alert('Lütfen başlık ve içerik giriniz.');
+      return;
+    }
+
+    const payload = {
+      title: title,
+      content: content,
+      priority: this.newAnnPriority(),
+      departmentId: this.newAnnDeptId()
+    };
+
+    this.http.post<any>(`${this.apiUrl}/announcement`, payload).subscribe({
+      next: () => {
+        alert('Duyuru başarıyla yayınlandı!');
+        this.newAnnTitle.set('');
+        this.newAnnContent.set('');
+        this.newAnnPriority.set('info');
+        this.newAnnDeptId.set(null);
+        this.isAddAnnouncementFormOpen.set(false);
+        this.loadProfile();
+      },
+      error: (err) => {
+        alert(err.error || 'Duyuru yayınlanırken bir hata oluştu.');
+      }
+    });
   }
 }

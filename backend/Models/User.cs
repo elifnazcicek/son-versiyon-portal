@@ -36,5 +36,8 @@ namespace SharePointBackend.Models
         public string? SmsOtpCode { get; set; }
 
         public DateTime? SmsOtpExpiry { get; set; }
+
+        [MaxLength(50)]
+        public string? Birthday { get; set; }
     }
 }

@@ -43,6 +43,7 @@ namespace SharePointBackend.Controllers
                 Username = user.Username,
                 FullName = user.FullName,
                 Role = user.Role,
+                Email = user.Email,
                 Token = Guid.NewGuid().ToString() // Simple mock session token
             });
         }
@@ -60,9 +61,10 @@ namespace SharePointBackend.Controllers
             {
                 Username = request.Username,
                 PasswordHash = HashPassword(request.Password),
-                FullName = request.Username,
+                FullName = request.FullName ?? request.Username,
                 Role = "HR Department", // Default department for newly registered users
                 Email = request.Email,
+                Birthday = request.Birthday,
                 IsActive = true
             };
 
@@ -88,6 +90,7 @@ namespace SharePointBackend.Controllers
                 Username = user.Username,
                 FullName = user.FullName,
                 Role = user.Role,
+                Email = user.Email,
                 Token = Guid.NewGuid().ToString()
             });
         }
@@ -222,6 +225,7 @@ namespace SharePointBackend.Controllers
                 Username = user.Username,
                 FullName = user.FullName,
                 Role = user.Role,
+                Email = user.Email,
                 Token = Guid.NewGuid().ToString()
             });
         }
@@ -296,6 +300,7 @@ namespace SharePointBackend.Controllers
         public string? Role { get; set; }
         public string? Email { get; set; }
         public string? PhoneNumber { get; set; }
+        public string? Birthday { get; set; }
     }
 
     public class UpdateProfileRequest
@@ -328,6 +333,7 @@ namespace SharePointBackend.Controllers
         public string Role { get; set; } = string.Empty;
         public string Token { get; set; } = string.Empty;
         public string Error { get; set; } = string.Empty;
+        public string? Email { get; set; }
     }
 
     public class ChangePasswordRequest

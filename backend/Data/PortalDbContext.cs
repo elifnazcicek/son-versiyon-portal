@@ -142,7 +142,7 @@ namespace SharePointBackend.Data
 
             // Seed Users
             modelBuilder.Entity<User>().HasData(
-                new User { Id = 1, Username = "admin", PasswordHash = HashPassword("admin123"), FullName = "Ahmet Karaca", Role = "IT Department", Email = "ahmet.karaca@portalone.com", PhoneNumber = "555-0100" },
+                new User { Id = 1, Username = "admin", PasswordHash = HashPassword("admin123"), FullName = "Ahmet Karaca", Role = "Admin", Email = "ahmet.karaca@portalone.com", PhoneNumber = "555-0100" },
                 new User { Id = 2, Username = "it_user", PasswordHash = HashPassword("it123"), FullName = "Murat Kaya", Role = "IT Department", Email = "murat.kaya@portalone.com", PhoneNumber = "555-0101" },
                 new User { Id = 3, Username = "hr_user", PasswordHash = HashPassword("hr123"), FullName = "Zeynep Demir", Role = "HR Department", Email = "zeynep.demir@portalone.com", PhoneNumber = "555-0102" },
                 new User { Id = 4, Username = "fin_user", PasswordHash = HashPassword("fin123"), FullName = "Elif Yılmaz", Role = "Finance Department", Email = "elif.yilmaz@portalone.com", PhoneNumber = "555-0103" },
